@@ -37,4 +37,25 @@ describe("battle config schema", () => {
       )
     }
   })
+
+  it("rejects unknown config keys instead of silently stripping them", () => {
+    const config = createDefaultBattleConfig() as ReturnType<
+      typeof createDefaultBattleConfig
+    > & {
+      extraTopLevel?: boolean
+    }
+    config.extraTopLevel = true
+    const typoBody = config.heroes[0].body as typeof config.heroes[0]["body"] & {
+      raduis?: number
+    }
+    typoBody.raduis = 42
+
+    const result = parseBattleConfig(config)
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.errors).toContain('<root>: Unrecognized key: "extraTopLevel"')
+      expect(result.errors).toContain('heroes.0.body: Unrecognized key: "raduis"')
+    }
+  })
 })
