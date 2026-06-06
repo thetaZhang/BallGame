@@ -83,6 +83,77 @@ select {
   border-radius: 4px;
 }
 
+.controls-panel {
+  display: grid;
+  gap: 12px;
+  max-width: 1280px;
+  margin: 0 auto 16px;
+  padding: 12px;
+  border: 1px solid #d8dde6;
+  border-radius: 8px;
+  background: #ffffff;
+}
+
+.control-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+}
+
+label {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  padding: 8px;
+  color: #111827;
+  background: #ffffff;
+}
+
+button {
+  min-height: 36px;
+  border: 1px solid #a7b0bf;
+  border-radius: 6px;
+  padding: 8px 12px;
+  color: #111827;
+  background: #f8fafc;
+  cursor: pointer;
+}
+
+button:hover {
+  background: #eef2f7;
+}
+
+.json-label textarea,
+.export-output {
+  min-height: 120px;
+  resize: vertical;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 12px;
+}
+
+.export-output {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+}
+
+.error-message {
+  margin: 0;
+  color: #b91c1c;
+  font-weight: 600;
+}
+
 @media (max-width: 980px) {
   .battle-layout {
     grid-template-columns: 1fr;
