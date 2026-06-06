@@ -97,12 +97,20 @@ function formatIssueMessage(issue: z.ZodIssue): string {
       return `Too small: expected string to have >=${details.minimum} characters`
     }
 
+    if (details.origin === "array") {
+      return `Too small: expected array to have >=${details.minimum} items`
+    }
+
     return `Too small: expected number to be ${details.inclusive ? ">=" : ">"}${details.minimum}`
   }
 
   if (issue.code === "too_big" && typeof details.maximum === "number") {
     if (details.origin === "string") {
       return `Too big: expected string to have <=${details.maximum} characters`
+    }
+
+    if (details.origin === "array") {
+      return `Too big: expected array to have <=${details.maximum} items`
     }
 
     return `Too big: expected number to be ${details.inclusive ? "<=" : "<"}${details.maximum}`

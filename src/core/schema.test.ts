@@ -38,6 +38,36 @@ describe("battle config schema", () => {
     }
   })
 
+  it("formats hero tuple length errors as array errors", () => {
+    const oneHeroConfig = {
+      ...createDefaultBattleConfig(),
+      heroes: [createDefaultBattleConfig().heroes[0]]
+    }
+    const threeHeroConfig = {
+      ...createDefaultBattleConfig(),
+      heroes: [
+        ...createDefaultBattleConfig().heroes,
+        {
+          ...createDefaultBattleConfig().heroes[0],
+          id: "player-c",
+          displayName: "Player C"
+        }
+      ]
+    }
+
+    const oneHeroResult = parseBattleConfig(oneHeroConfig)
+    const threeHeroResult = parseBattleConfig(threeHeroConfig)
+
+    expect(oneHeroResult.success).toBe(false)
+    if (!oneHeroResult.success) {
+      expect(oneHeroResult.errors).toContain("heroes: Too small: expected array to have >=2 items")
+    }
+    expect(threeHeroResult.success).toBe(false)
+    if (!threeHeroResult.success) {
+      expect(threeHeroResult.errors).toContain("heroes: Too big: expected array to have <=2 items")
+    }
+  })
+
   it("rejects unknown ability types in version one", () => {
     const config = createDefaultBattleConfig()
     config.heroes[0].abilities = [
