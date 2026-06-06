@@ -1,2 +1,5 @@
 .superpowers/
-
+.serena/
+dist/
+node_modules/
+*.tsbuildinfo
