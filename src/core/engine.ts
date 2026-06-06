@@ -1,0 +1,149 @@
+import { resolveCircleCollision, resolveWallCollision } from "./collision"
+import type {
+  BattleRuntimeState,
+  DamageEvent,
+  HeroRuntimeState,
+  MatchResult,
+  RenderSnapshot
+} from "./types"
+
+function moveHero(hero: HeroRuntimeState, dt: number) {
+  hero.position.x += hero.velocity.x * dt
+  hero.position.y += hero.velocity.y * dt
+}
+
+function tickCooldowns(hero: HeroRuntimeState, dt: number) {
+  for (const [targetId, remaining] of Object.entries(hero.damageCooldowns)) {
+    const next = remaining - dt * 1000
+    if (next <= 0) {
+      delete hero.damageCooldowns[targetId]
+    } else {
+      hero.damageCooldowns[targetId] = next
+    }
+  }
+}
+
+function canDamage(source: HeroRuntimeState, target: HeroRuntimeState): boolean {
+  return (source.damageCooldowns[target.id] ?? 0) <= 0
+}
+
+function dealDamage(
+  state: BattleRuntimeState,
+  source: HeroRuntimeState,
+  target: HeroRuntimeState,
+  step: number
+): DamageEvent | null {
+  if (!canDamage(source, target)) {
+    return null
+  }
+
+  const amount = source.config.combat.attack
+  if (amount <= 0) {
+    return null
+  }
+
+  target.currentHp = Math.max(0, target.currentHp - amount)
+  source.damageCooldowns[target.id] = source.config.combat.damageCooldownMs
+
+  const event: DamageEvent = {
+    type: "damage",
+    step,
+    sourceId: source.id,
+    targetId: target.id,
+    amount,
+    targetHpAfter: target.currentHp
+  }
+  state.events.push(event)
+  return event
+}
+
+function determineResult(state: BattleRuntimeState): MatchResult | null {
+  const [first, second] = state.heroes
+  const firstDefeated = first.currentHp <= 0
+  const secondDefeated = second.currentHp <= 0
+
+  if (firstDefeated && secondDefeated) {
+    return { type: "draw", reason: "doubleKo" }
+  }
+
+  if (firstDefeated) {
+    return {
+      type: "winner",
+      winnerId: second.id,
+      loserId: first.id,
+      reason: "hp"
+    }
+  }
+
+  if (secondDefeated) {
+    return {
+      type: "winner",
+      winnerId: first.id,
+      loserId: second.id,
+      reason: "hp"
+    }
+  }
+
+  if (state.elapsedSeconds >= state.config.maxDurationSeconds) {
+    return { type: "draw", reason: "timeout" }
+  }
+
+  return null
+}
+
+function completeIfNeeded(state: BattleRuntimeState, step: number) {
+  const result = determineResult(state)
+  if (!result) {
+    return
+  }
+
+  state.status = "complete"
+  state.result = result
+  state.events.push({ type: "result", step, result })
+}
+
+export function stepBattle(state: BattleRuntimeState, dt: number, step: number): void {
+  if (state.status === "complete" || state.status === "error") {
+    return
+  }
+
+  state.status = "running"
+  state.elapsedSeconds += dt
+
+  for (const hero of state.heroes) {
+    tickCooldowns(hero, dt)
+    moveHero(hero, dt)
+    resolveWallCollision(hero, state.config.arena)
+  }
+
+  const [first, second] = state.heroes
+  const collided = resolveCircleCollision(first, second)
+  if (collided) {
+    state.events.push({
+      type: "collision",
+      step,
+      heroIds: [first.id, second.id]
+    })
+    dealDamage(state, first, second, step)
+    dealDamage(state, second, first, step)
+  }
+
+  completeIfNeeded(state, step)
+}
+
+export function createSnapshot(state: BattleRuntimeState): RenderSnapshot {
+  return {
+    elapsedSeconds: state.elapsedSeconds,
+    arena: state.config.arena,
+    heroes: state.heroes.map((hero) => ({
+      id: hero.id,
+      displayName: hero.config.displayName,
+      color: hero.config.body.color,
+      radius: hero.config.body.radius,
+      position: { ...hero.position },
+      currentHp: hero.currentHp,
+      maxHp: hero.config.combat.maxHp
+    })),
+    result: state.result
+  }
+}
