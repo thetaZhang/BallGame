@@ -1,0 +1,118 @@
+export type Vec2 = { x: number; y: number }
+
+export type BattleConfig = {
+  seed: string
+  arena: ArenaConfig
+  maxDurationSeconds: number
+  heroes: [HeroConfig, HeroConfig]
+  rules: RuleConfig
+}
+
+export type ArenaConfig = { width: number; height: number; wallRestitution: number }
+
+export type RuleConfig = {
+  collisionDamage: "both"
+  doubleKoResult: "draw"
+  timeoutResult: "draw"
+}
+
+export type HeroConfig = {
+  id: string
+  displayName: string
+  body: {
+    radius: number
+    mass: number
+    color: string
+    initialSpeed: number
+    restitution: number
+  }
+  combat: {
+    maxHp: number
+    attack: number
+    damageCooldownMs: number
+  }
+  abilities: AbilityConfig[]
+}
+
+export type AbilityConfig = {
+  type: "baseCollision"
+  enabled: boolean
+  params: Record<string, unknown>
+}
+
+export type BattleContext = {
+  state: BattleRuntimeState
+  step: number
+}
+
+export type RenderExtra =
+  | { type: "line"; from: Vec2; to: Vec2; color: string; width: number }
+  | { type: "circle"; center: Vec2; radius: number; color: string }
+
+export type AbilityModule = {
+  type: string
+  onBattleStart?(ctx: BattleContext, self: HeroRuntimeState): void
+  beforePhysics?(ctx: BattleContext, self: HeroRuntimeState, dt: number): void
+  afterCollision?(ctx: BattleContext, self: HeroRuntimeState, collision: CollisionEvent): void
+  afterDamage?(ctx: BattleContext, self: HeroRuntimeState, damage: DamageEvent): void
+  afterPhysics?(ctx: BattleContext, self: HeroRuntimeState, dt: number): void
+  getRenderExtras?(ctx: BattleContext, self: HeroRuntimeState): RenderExtra[]
+}
+
+export type MatchStatus = "ready" | "running" | "paused" | "complete" | "error"
+
+export type MatchResult =
+  | { type: "winner"; winnerId: string; loserId: string; reason: "hp" }
+  | { type: "draw"; reason: "doubleKo" | "timeout" }
+
+export type HeroRuntimeState = {
+  id: string
+  config: HeroConfig
+  position: Vec2
+  velocity: Vec2
+  currentHp: number
+  damageCooldowns: Record<string, number>
+}
+
+export type BattleRuntimeState = {
+  config: BattleConfig
+  heroes: [HeroRuntimeState, HeroRuntimeState]
+  elapsedSeconds: number
+  status: MatchStatus
+  result: MatchResult | null
+  events: BattleEvent[]
+}
+
+export type CollisionEvent = { type: "collision"; step: number; heroIds: [string, string] }
+
+export type DamageEvent = {
+  type: "damage"
+  step: number
+  sourceId: string
+  targetId: string
+  amount: number
+  targetHpAfter: number
+}
+
+export type ResultEvent = { type: "result"; step: number; result: MatchResult }
+
+export type BattleEvent = CollisionEvent | DamageEvent | ResultEvent
+
+export type RenderSnapshot = {
+  elapsedSeconds: number
+  arena: ArenaConfig
+  heroes: Array<{
+    id: string
+    displayName: string
+    color: string
+    radius: number
+    position: Vec2
+    currentHp: number
+    maxHp: number
+  }>
+  result: MatchResult | null
+}
+
+export type ParseBattleConfigResult =
+  | { success: true; config: BattleConfig }
+  | { success: false; errors: string[] }
