@@ -24,5 +24,67 @@ select {
 
 .app-shell {
   min-height: 100vh;
-  padding: 24px;
+  padding: 20px;
+}
+
+.app-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 0 auto 16px;
+  max-width: 1280px;
+}
+
+.app-header h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.battle-layout {
+  display: grid;
+  grid-template-columns: minmax(220px, 280px) minmax(360px, 720px) minmax(220px, 280px);
+  gap: 16px;
+  align-items: start;
+  justify-content: center;
+}
+
+.editor-panel,
+.arena-panel {
+  border: 1px solid #d8dde6;
+  border-radius: 8px;
+  background: #ffffff;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.08);
+}
+
+.editor-panel {
+  padding: 16px;
+}
+
+.editor-panel h2 {
+  margin: 0 0 12px;
+  font-size: 18px;
+}
+
+.arena-panel {
+  padding: 12px;
+}
+
+.arena-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+}
+
+.battle-canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 4px;
+}
+
+@media (max-width: 980px) {
+  .battle-layout {
+    grid-template-columns: 1fr;
+  }
 }
