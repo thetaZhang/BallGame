@@ -88,14 +88,23 @@ function formatIssueMessage(issue: z.ZodIssue): string {
     keys?: string[]
     maximum?: number
     minimum?: number
+    origin?: string
     values?: unknown[]
   }
 
   if (issue.code === "too_small" && typeof details.minimum === "number") {
+    if (details.origin === "string") {
+      return `Too small: expected string to have >=${details.minimum} characters`
+    }
+
     return `Too small: expected number to be ${details.inclusive ? ">=" : ">"}${details.minimum}`
   }
 
   if (issue.code === "too_big" && typeof details.maximum === "number") {
+    if (details.origin === "string") {
+      return `Too big: expected string to have <=${details.maximum} characters`
+    }
+
     return `Too big: expected number to be ${details.inclusive ? "<=" : "<"}${details.maximum}`
   }
 

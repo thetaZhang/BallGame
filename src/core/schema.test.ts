@@ -22,6 +22,22 @@ describe("battle config schema", () => {
     }
   })
 
+  it("formats string validation errors without calling them number errors", () => {
+    const config = createDefaultBattleConfig()
+    config.heroes[0].id = ""
+    config.heroes[1].displayName = "A name that is deliberately longer than forty characters"
+
+    const result = parseBattleConfig(config)
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.errors).toContain("heroes.0.id: Too small: expected string to have >=1 characters")
+      expect(result.errors).toContain(
+        "heroes.1.displayName: Too big: expected string to have <=40 characters"
+      )
+    }
+  })
+
   it("rejects unknown ability types in version one", () => {
     const config = createDefaultBattleConfig()
     config.heroes[0].abilities = [
