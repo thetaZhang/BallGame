@@ -36,12 +36,14 @@ export function BattleCanvas({ snapshot }: BattleCanvasProps) {
       ctx.strokeStyle = "#0f172a"
       ctx.stroke()
 
-      const barWidth = radius * 2
-      const hpRatio = hero.currentHp / hero.maxHp
-      ctx.fillStyle = "#e5e7eb"
-      ctx.fillRect(x - radius, y - radius - 14, barWidth, 6)
-      ctx.fillStyle = hpRatio > 0.4 ? "#16a34a" : "#dc2626"
-      ctx.fillRect(x - radius, y - radius - 14, barWidth * hpRatio, 6)
+      ctx.font = `bold ${Math.round(radius * 0.7)}px Inter, sans-serif`
+      ctx.textAlign = "center"
+      ctx.textBaseline = "middle"
+      ctx.strokeStyle = "#0f172a"
+      ctx.lineWidth = 3
+      ctx.strokeText(hero.currentHp.toString(), x, y)
+      ctx.fillStyle = "#ffffff"
+      ctx.fillText(hero.currentHp.toString(), x, y)
     }
   }, [snapshot])
 
