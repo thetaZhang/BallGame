@@ -4,6 +4,7 @@ import type {
   DamageEvent,
   HeroRuntimeState,
   MatchResult,
+  RenderDamageEvent,
   RenderSnapshot
 } from "./types"
 
@@ -132,6 +133,27 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
 }
 
 export function createSnapshot(state: BattleRuntimeState): RenderSnapshot {
+  const damageEvents: RenderDamageEvent[] = []
+  const allDamageEvents = state.events.filter(
+    (e): e is DamageEvent => e.type === "damage"
+  )
+  if (allDamageEvents.length > 0) {
+    const maxStep = Math.max(...allDamageEvents.map((e) => e.step))
+    for (const event of allDamageEvents) {
+      if (event.step === maxStep) {
+        const targetHero = state.heroes.find((h) => h.id === event.targetId)
+        if (targetHero) {
+          damageEvents.push({
+            heroId: event.targetId,
+            amount: event.amount,
+            position: { ...targetHero.position },
+            step: event.step
+          })
+        }
+      }
+    }
+  }
+
   return {
     elapsedSeconds: state.elapsedSeconds,
     arena: state.config.arena,
@@ -144,6 +166,7 @@ export function createSnapshot(state: BattleRuntimeState): RenderSnapshot {
       currentHp: hero.currentHp,
       maxHp: hero.config.combat.maxHp
     })),
-    result: state.result
+    result: state.result,
+    damageEvents
   }
 }

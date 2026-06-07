@@ -12,17 +12,21 @@ function numberValue(value: string): number {
 }
 
 export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
-  const update = (next: HeroConfig) => onChange(next)
-
   return (
     <aside className="editor-panel" aria-label={`${label} editor`}>
       <h2>{label}</h2>
+      <label>
+        Hero Preset
+        <select aria-label={`${label} hero preset`} value="custom">
+          <option value="custom">Custom</option>
+        </select>
+      </label>
       <label>
         Name
         <input
           aria-label={`${label} name`}
           value={hero.displayName}
-          onChange={(event) => update({ ...hero, displayName: event.target.value })}
+          onChange={(event) => onChange({ ...hero, displayName: event.target.value })}
         />
       </label>
       <label>
@@ -32,7 +36,7 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           type="color"
           value={hero.body.color}
           onChange={(event) =>
-            update({ ...hero, body: { ...hero.body, color: event.target.value } })
+            onChange({ ...hero, body: { ...hero.body, color: event.target.value } })
           }
         />
       </label>
@@ -44,7 +48,7 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           min={1}
           value={hero.combat.maxHp}
           onChange={(event) =>
-            update({
+            onChange({
               ...hero,
               combat: { ...hero.combat, maxHp: numberValue(event.target.value) }
             })
@@ -59,7 +63,7 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           min={0}
           value={hero.combat.attack}
           onChange={(event) =>
-            update({
+            onChange({
               ...hero,
               combat: { ...hero.combat, attack: numberValue(event.target.value) }
             })
@@ -74,7 +78,7 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           min={1}
           value={hero.body.radius}
           onChange={(event) =>
-            update({ ...hero, body: { ...hero.body, radius: numberValue(event.target.value) } })
+            onChange({ ...hero, body: { ...hero.body, radius: numberValue(event.target.value) } })
           }
         />
       </label>
@@ -87,7 +91,7 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           step={0.1}
           value={hero.body.mass}
           onChange={(event) =>
-            update({ ...hero, body: { ...hero.body, mass: numberValue(event.target.value) } })
+            onChange({ ...hero, body: { ...hero.body, mass: numberValue(event.target.value) } })
           }
         />
       </label>
@@ -99,7 +103,7 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           min={0}
           value={hero.body.initialSpeed}
           onChange={(event) =>
-            update({
+            onChange({
               ...hero,
               body: { ...hero.body, initialSpeed: numberValue(event.target.value) }
             })
@@ -116,7 +120,7 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           step={0.1}
           value={hero.body.restitution}
           onChange={(event) =>
-            update({
+            onChange({
               ...hero,
               body: { ...hero.body, restitution: numberValue(event.target.value) }
             })
@@ -131,7 +135,7 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           min={0}
           value={hero.combat.damageCooldownMs}
           onChange={(event) =>
-            update({
+            onChange({
               ...hero,
               combat: {
                 ...hero.combat,

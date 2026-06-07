@@ -98,6 +98,13 @@ export type ResultEvent = { type: "result"; step: number; result: MatchResult }
 
 export type BattleEvent = CollisionEvent | DamageEvent | ResultEvent
 
+export type RenderDamageEvent = {
+  heroId: string
+  amount: number
+  position: Vec2
+  step: number
+}
+
 export type RenderSnapshot = {
   elapsedSeconds: number
   arena: ArenaConfig
@@ -111,6 +118,7 @@ export type RenderSnapshot = {
     maxHp: number
   }>
   result: MatchResult | null
+  damageEvents: RenderDamageEvent[]
 }
 
 export type ParseBattleConfigResult =
