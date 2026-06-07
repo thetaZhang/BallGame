@@ -77,4 +77,13 @@ describe("AppShell", () => {
     expect(screen.getByLabelText("Player A name")).toHaveValue("Imported A")
     expect(screen.getByLabelText("Player A max HP")).toHaveValue(123)
   })
+
+  it("shows hero preset names in the selector", () => {
+    render(<AppShell />)
+
+    expect(screen.getAllByRole("option", { name: "Vampire" })).toHaveLength(2)
+    expect(screen.getAllByRole("option", { name: "Laser" })).toHaveLength(2)
+    expect(screen.getAllByRole("option", { name: "WDC" })).toHaveLength(2)
+    expect(screen.getAllByRole("option", { name: "Poison Sting" })).toHaveLength(2)
+  })
 })

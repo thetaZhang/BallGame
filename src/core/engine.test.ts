@@ -95,4 +95,25 @@ describe("battle engine", () => {
     expect(snapshot.result).toBeNull()
     expect(snapshot.arena).toEqual(config.arena)
   })
+
+  it("special hero damage is represented by damageApplied events", () => {
+    const config = createDefaultBattleConfig()
+    config.heroes = [{ presetId: "wdc" }, { presetId: "base-red" }]
+    const state = createInitialState(config)
+    state.worldObjects.push({
+      id: "domain-1",
+      type: "domainGrid",
+      ownerId: "player-a",
+      remainingMs: 1000,
+      cells: [9, 9, 9, 9, 9, 9, 9, 9, 9]
+    })
+    state.heroes[0].position = { x: 340, y: 340 }
+    state.heroes[1].position = { x: 380, y: 340 }
+    state.heroes[0].velocity = { x: 0, y: 0 }
+    state.heroes[1].velocity = { x: 0, y: 0 }
+
+    stepBattle(state, 1 / 120, 1)
+
+    expect(state.events.some((event) => event.type === "damageApplied" && event.amount === 9)).toBe(true)
+  })
 })

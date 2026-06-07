@@ -10,7 +10,10 @@ Browser-based two-ball battle simulator.
 - Seeded deterministic initialization and replay.
 - localStorage draft save.
 - JSON import/export.
-- Canvas 2D rendering.
+- Code-defined hero presets with safe JSON preset references.
+- Special hero abilities: Vampire, Laser, WDC, and Poison Sting.
+- Unified damage intent pipeline for future defensive mechanics.
+- PixiJS arena rendering.
 
 ## Commands
 
