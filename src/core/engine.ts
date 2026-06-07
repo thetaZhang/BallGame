@@ -12,6 +12,7 @@ import type {
   LaserLineObject,
   MatchResult,
   RenderDamageEvent,
+  RenderEffect,
   RenderSnapshot
 } from "./types"
 
@@ -301,6 +302,45 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
   completeIfNeeded(state, step)
 }
 
+function deriveRenderEffects(state: BattleRuntimeState): RenderEffect[] {
+  const effects: RenderEffect[] = []
+
+  for (const hero of state.heroes) {
+    // Vampire fangs
+    const draining = hero.statuses.find((s) => s.type === "draining" && s.remainingMs > 0)
+    if (draining) {
+      const targetId = String(draining.params.targetId)
+      effects.push({ type: "fangs", heroId: hero.id, targetId })
+    }
+    // Poison bubbles
+    const poisoned = hero.statuses.find((s) => s.type === "poisoned" && s.remainingMs > 0)
+    if (poisoned) {
+      effects.push({ type: "poisonBubbles", heroId: hero.id })
+    }
+  }
+
+  for (const object of state.worldObjects) {
+    if (object.type === "laserLine") {
+      const owner = state.heroes.find((h) => h.id === object.ownerId)
+      effects.push({
+        type: "laserLine",
+        from: { ...object.from },
+        to: { ...object.to },
+        color: owner?.config.body.color ?? "#0891b2"
+      })
+      // Laser emitters at each end
+      effects.push({ type: "laserEmitter", position: { ...object.from }, angle: 0, color: owner?.config.body.color ?? "#0891b2" })
+      effects.push({ type: "laserEmitter", position: { ...object.to }, angle: 0, color: owner?.config.body.color ?? "#0891b2" })
+    } else if (object.type === "domainGrid") {
+      effects.push({ type: "domainGrid", cells: [...object.cells] })
+    } else if (object.type === "poisonSting") {
+      effects.push({ type: "poisonSting", position: { ...object.position }, angle: object.angle })
+    }
+  }
+
+  return effects
+}
+
 export function createSnapshot(state: BattleRuntimeState): RenderSnapshot {
   const damageEvents: RenderDamageEvent[] = []
   const allDamageEvents = state.events.filter(
@@ -336,6 +376,7 @@ export function createSnapshot(state: BattleRuntimeState): RenderSnapshot {
       maxHp: hero.config.combat.maxHp
     })),
     result: state.result,
-    damageEvents
+    damageEvents,
+    renderEffects: deriveRenderEffects(state)
   }
 }

@@ -6,7 +6,7 @@ import { createDefaultBattleConfig } from "../core/schema"
 import { BattleCanvas } from "./BattleCanvas"
 
 describe("BattleCanvas", () => {
-  it("renders an accessible canvas label and match status", () => {
+  it("renders an accessible Pixi battle arena container and match status", () => {
     const snapshot = createSnapshot(createInitialState(createDefaultBattleConfig()))
 
     render(<BattleCanvas snapshot={snapshot} />)

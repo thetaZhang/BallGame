@@ -196,6 +196,14 @@ export type RenderDamageEvent = {
   step: number
 }
 
+export type RenderEffect =
+  | { type: "fangs"; heroId: string; targetId: string }
+  | { type: "laserLine"; from: Vec2; to: Vec2; color: string }
+  | { type: "laserEmitter"; position: Vec2; angle: number; color: string }
+  | { type: "domainGrid"; cells: number[] }
+  | { type: "poisonSting"; position: Vec2; angle: number }
+  | { type: "poisonBubbles"; heroId: string }
+
 export type RenderSnapshot = {
   elapsedSeconds: number
   arena: ArenaConfig
@@ -210,6 +218,7 @@ export type RenderSnapshot = {
   }>
   result: MatchResult | null
   damageEvents: RenderDamageEvent[]
+  renderEffects: RenderEffect[]
 }
 
 export type ParseBattleConfigResult =
