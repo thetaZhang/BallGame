@@ -23,6 +23,15 @@ export function pruneOldestWorldObjects(
   state.worldObjects = state.worldObjects.filter((object) => !removeIds.has(object.id))
 }
 
+export function tickDomainGrids(state: BattleRuntimeState, dt: number): void {
+  const elapsedMs = dt * 1000
+  state.worldObjects = state.worldObjects.filter((object) => {
+    if (object.type !== "domainGrid") return true
+    object.remainingMs -= elapsedMs
+    return object.remainingMs > 0
+  })
+}
+
 export function tickWorldObjectCooldowns(
   objects: Array<{ cooldowns: Record<string, number> }>,
   dt: number

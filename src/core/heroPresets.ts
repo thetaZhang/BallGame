@@ -84,7 +84,18 @@ export const HERO_PRESETS: Record<HeroPresetId, HeroPreset> = {
       displayName: "WDC",
       body: { radius: 30, mass: 1.2, color: "#4f46e5", initialSpeed: 240, restitution: 1 },
       combat: { maxHp: 120, attack: 0, damageCooldownMs: 400 },
-      abilities: []
+      abilities: [
+        {
+          type: "wdc",
+          enabled: true,
+          params: {
+            cooldownMs: 3000,
+            durationMs: 1600,
+            minDamage: 1,
+            maxDamage: 99
+          }
+        }
+      ]
     }
   },
   "poison-sting": {

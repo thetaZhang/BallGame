@@ -1,4 +1,4 @@
-import { createRng } from "./rng"
+import { createRng, hashSeedRng } from "./rng"
 import type { BattleConfig, BattleRuntimeState, HeroRuntimeState } from "./types"
 import { resolveHeroPreset } from "./heroPresets"
 import { fromAngle } from "./vector"
@@ -48,6 +48,7 @@ export function createInitialState(config: BattleConfig): BattleRuntimeState {
     pendingDamageIntents: [],
     worldObjects: [],
     nextObjectId: 1,
+    rngState: hashSeedRng(config.seed),
     elapsedSeconds: 0,
     status: "ready",
     result: null,

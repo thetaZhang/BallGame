@@ -3,7 +3,8 @@ import { applyPendingDamageIntents, queueDamageIntent } from "./damage"
 import { tickStatuses } from "./statuses"
 import { dispatchHeroHook, dispatchAfterDamageApplied, dispatchAfterWallHit } from "./abilities"
 import { pointToSegmentDistance, segmentsIntersect } from "./geometry"
-import { tickWorldObjectCooldowns } from "./worldObjects"
+import { tickDomainGrids, tickWorldObjectCooldowns } from "./worldObjects"
+import { getGridCellIndex, midpoint } from "./geometry"
 import type {
   BattleRuntimeState,
   DamageEvent,
@@ -194,7 +195,31 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
     })
     dealDamage(state, first, second)
     dealDamage(state, second, first)
+
+    // WDC domain grid collision damage
+    for (const domain of state.worldObjects) {
+      if (domain.type !== "domainGrid") continue
+      if (domain.remainingMs <= 0) continue
+      const collisionPoint = midpoint(first.position, second.position)
+      const cellIndex = getGridCellIndex(collisionPoint, state.config.arena)
+      const cellValue = domain.cells[cellIndex]
+      if (cellValue && cellValue > 0) {
+        // Damage goes from WDC owner to the enemy
+        const enemy = state.heroes.find((h) => h.id !== domain.ownerId)
+        if (enemy) {
+          queueDamageIntent(state, {
+            sourceId: domain.ownerId,
+            targetId: enemy.id,
+            amount: cellValue,
+            origin: { worldObjectId: domain.id, abilityId: "wdc" }
+          })
+        }
+      }
+    }
   }
+
+  // Tick domain grid expiration
+  tickDomainGrids(state, dt)
 
   const damageEvents = applyPendingDamageIntents(state, step)
   for (const damageEvent of damageEvents) {

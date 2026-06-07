@@ -114,6 +114,7 @@ export type BattleRuntimeState = {
   pendingDamageIntents: DamageIntent[]
   worldObjects: WorldObject[]
   nextObjectId: number
+  rngState: number
   elapsedSeconds: number
   status: MatchStatus
   result: MatchResult | null

@@ -28,3 +28,26 @@ export function createRng(seed: string): Rng {
     }
   }
 }
+
+export function nextRngState(state: number): number {
+  return (state * 1664525 + 1013904223) >>> 0
+}
+
+export function hashSeedRng(seed: string): number {
+  let hash = 2166136261
+  for (const char of seed) {
+    hash ^= char.charCodeAt(0)
+    hash = Math.imul(hash, 16777619)
+  }
+  return hash >>> 0
+}
+
+export function nextInteger(
+  state: number,
+  min: number,
+  max: number
+): { state: number; value: number } {
+  const next = nextRngState(state)
+  const ratio = next / 0xffffffff
+  return { state: next, value: Math.floor(min + ratio * (max - min + 1)) }
+}
