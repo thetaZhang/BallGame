@@ -6,11 +6,11 @@ import { createSnapshot, stepBattle } from "./engine"
 describe("battle engine", () => {
   it("deals collision damage once during cooldown", () => {
     const config = createDefaultBattleConfig()
-    config.heroes[0].combat.attack = 10
-    config.heroes[1].combat.attack = 7
-    config.heroes[0].combat.damageCooldownMs = 400
-    config.heroes[1].combat.damageCooldownMs = 400
     const state = createInitialState(config)
+    state.heroes[0].config.combat.attack = 10
+    state.heroes[1].config.combat.attack = 7
+    state.heroes[0].config.combat.damageCooldownMs = 400
+    state.heroes[1].config.combat.damageCooldownMs = 400
     state.heroes[0].position = { x: 100, y: 100 }
     state.heroes[1].position = { x: 150, y: 100 }
     state.heroes[0].velocity = { x: 0, y: 0 }
@@ -25,9 +25,9 @@ describe("battle engine", () => {
 
   it("returns a winner when one hero reaches zero hp", () => {
     const config = createDefaultBattleConfig()
-    config.heroes[0].combat.attack = 100
-    config.heroes[1].combat.maxHp = 20
     const state = createInitialState(config)
+    state.heroes[0].config.combat.attack = 100
+    state.heroes[1].currentHp = 20
     state.heroes[0].position = { x: 100, y: 100 }
     state.heroes[1].position = { x: 150, y: 100 }
     state.heroes[0].velocity = { x: 0, y: 0 }

@@ -4,7 +4,7 @@ export type BattleConfig = {
   seed: string
   arena: ArenaConfig
   maxDurationSeconds: number
-  heroes: [HeroConfig, HeroConfig]
+  heroes: [HeroSlotConfig, HeroSlotConfig]
   rules: RuleConfig
 }
 
@@ -32,6 +32,24 @@ export type HeroConfig = {
     damageCooldownMs: number
   }
   abilities: AbilityConfig[]
+}
+
+export type HeroPresetId = "base-blue" | "base-red" | "vampire" | "laser" | "wdc" | "poison-sting"
+
+export type HeroOverrides = {
+  displayName?: string
+  body?: Partial<Pick<HeroConfig["body"], "color" | "initialSpeed" | "radius" | "mass">>
+  combat?: Partial<Pick<HeroConfig["combat"], "maxHp">>
+}
+
+export type HeroSlotConfig = {
+  presetId: HeroPresetId
+  overrides?: HeroOverrides
+}
+
+export type ResolvedHeroConfig = HeroConfig & {
+  presetId: HeroPresetId
+  baseCollisionDamage: boolean
 }
 
 export type AbilityConfig = {
@@ -67,7 +85,7 @@ export type MatchResult =
 
 export type HeroRuntimeState = {
   id: string
-  config: HeroConfig
+  config: ResolvedHeroConfig
   position: Vec2
   velocity: Vec2
   currentHp: number

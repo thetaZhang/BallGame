@@ -1,8 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from "react"
 import { createSnapshot, stepBattle } from "../core/engine"
+import { resolveHeroPreset } from "../core/heroPresets"
 import { createInitialState } from "../core/initialState"
 import { createDefaultBattleConfig, parseBattleConfig } from "../core/schema"
-import type { BattleConfig, BattleRuntimeState, HeroConfig, RenderSnapshot } from "../core/types"
+import type { BattleConfig, BattleRuntimeState, HeroSlotConfig, RenderSnapshot } from "../core/types"
 import { BattleCanvas } from "./BattleCanvas"
 import { Controls } from "./Controls"
 import { HeroEditor } from "./HeroEditor"
@@ -32,6 +33,14 @@ export function AppShell() {
   const stepRef = useRef(0)
 
   const snapshot: RenderSnapshot = useMemo(() => createSnapshot(runtime), [runtime])
+  const resolvedHeroes = useMemo(
+    () =>
+      config.heroes.map((hero) => resolveHeroPreset(hero.presetId, hero.overrides)) as [
+        ReturnType<typeof resolveHeroPreset>,
+        ReturnType<typeof resolveHeroPreset>
+      ],
+    [config]
+  )
 
   useEffect(() => {
     saveDraft(config)
@@ -73,7 +82,7 @@ export function AppShell() {
     }
   }
 
-  function updateHero(index: 0 | 1, hero: HeroConfig) {
+  function updateHero(index: 0 | 1, hero: HeroSlotConfig) {
     const next = cloneConfig(config)
     next.heroes[index] = hero
     updateConfig(next)
@@ -149,9 +158,19 @@ export function AppShell() {
         onJsonChange={setJsonText}
       />
       <section className="battle-layout">
-        <HeroEditor label="Player A" hero={config.heroes[0]} onChange={(hero) => updateHero(0, hero)} />
+        <HeroEditor
+          label="Player A"
+          hero={config.heroes[0]}
+          resolvedHero={resolvedHeroes[0]}
+          onChange={(hero) => updateHero(0, hero)}
+        />
         <BattleCanvas snapshot={snapshot} />
-        <HeroEditor label="Player B" hero={config.heroes[1]} onChange={(hero) => updateHero(1, hero)} />
+        <HeroEditor
+          label="Player B"
+          hero={config.heroes[1]}
+          resolvedHero={resolvedHeroes[1]}
+          onChange={(hero) => updateHero(1, hero)}
+        />
       </section>
     </main>
   )

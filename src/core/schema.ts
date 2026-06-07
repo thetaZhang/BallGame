@@ -1,28 +1,24 @@
 import { z } from "zod"
 import type { BattleConfig, ParseBattleConfigResult } from "./types"
 
-const abilityConfigSchema = z.object({
-  type: z.literal("baseCollision"),
-  enabled: z.boolean(),
-  params: z.record(z.string(), z.unknown())
-}).strict()
+const heroPresetIdSchema = z.enum(["base-blue", "base-red", "vampire", "laser", "wdc", "poison-sting"])
 
-const heroConfigSchema = z.object({
-  id: z.string().min(1),
-  displayName: z.string().min(1).max(40),
+const heroOverridesSchema = z.object({
+  displayName: z.string().min(1).max(40).optional(),
   body: z.object({
-    radius: z.number().positive().max(200),
-    mass: z.number().positive().max(1000),
     color: z.string().regex(/^#[0-9a-fA-F]{6}$/),
     initialSpeed: z.number().min(0).max(2000),
-    restitution: z.number().min(0).max(1.5)
-  }).strict(),
+    radius: z.number().positive().max(200),
+    mass: z.number().positive().max(1000)
+  }).strict().partial().optional(),
   combat: z.object({
-    maxHp: z.number().positive().max(100000),
-    attack: z.number().min(0).max(100000),
-    damageCooldownMs: z.number().min(0).max(10000)
-  }).strict(),
-  abilities: z.array(abilityConfigSchema)
+    maxHp: z.number().positive().max(100000)
+  }).strict().partial().optional()
+}).strict()
+
+const heroSlotConfigSchema = z.object({
+  presetId: heroPresetIdSchema,
+  overrides: heroOverridesSchema.optional()
 }).strict()
 
 export const battleConfigSchema = z.object({
@@ -33,7 +29,7 @@ export const battleConfigSchema = z.object({
     wallRestitution: z.number().min(0).max(1.5)
   }).strict(),
   maxDurationSeconds: z.number().positive().max(3600),
-  heroes: z.tuple([heroConfigSchema, heroConfigSchema]),
+  heroes: z.tuple([heroSlotConfigSchema, heroSlotConfigSchema]),
   rules: z.object({
     collisionDamage: z.literal("both"),
     doubleKoResult: z.literal("draw"),
@@ -47,20 +43,8 @@ export function createDefaultBattleConfig(): BattleConfig {
     arena: { width: 720, height: 720, wallRestitution: 1 },
     maxDurationSeconds: 60,
     heroes: [
-      {
-        id: "player-a",
-        displayName: "Player A",
-        body: { radius: 28, mass: 1, color: "#2563eb", initialSpeed: 260, restitution: 1 },
-        combat: { maxHp: 100, attack: 10, damageCooldownMs: 400 },
-        abilities: []
-      },
-      {
-        id: "player-b",
-        displayName: "Player B",
-        body: { radius: 28, mass: 1, color: "#dc2626", initialSpeed: 260, restitution: 1 },
-        combat: { maxHp: 100, attack: 10, damageCooldownMs: 400 },
-        abilities: []
-      }
+      { presetId: "base-blue" },
+      { presetId: "base-red" }
     ],
     rules: { collisionDamage: "both", doubleKoResult: "draw", timeoutResult: "draw" }
   }

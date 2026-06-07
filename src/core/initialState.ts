@@ -1,5 +1,6 @@
 import { createRng } from "./rng"
 import type { BattleConfig, BattleRuntimeState, HeroRuntimeState } from "./types"
+import { resolveHeroPreset } from "./heroPresets"
 import { fromAngle } from "./vector"
 
 function createHeroState(
@@ -7,7 +8,11 @@ function createHeroState(
   heroIndex: 0 | 1,
   angle: number
 ): HeroRuntimeState {
-  const heroConfig = config.heroes[heroIndex]
+  const slot = config.heroes[heroIndex]
+  const heroConfig = {
+    ...resolveHeroPreset(slot.presetId, slot.overrides),
+    id: heroIndex === 0 ? "player-a" : "player-b"
+  }
   const radius = heroConfig.body.radius
   const centerY = config.arena.height / 2
   const x =

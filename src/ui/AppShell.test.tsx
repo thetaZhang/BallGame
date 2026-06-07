@@ -52,30 +52,17 @@ describe("AppShell", () => {
       maxDurationSeconds: 60,
       heroes: [
         {
-          id: "player-a",
-          displayName: "Imported A",
-          body: {
-            radius: 28,
-            mass: 1,
-            color: "#2563eb",
-            initialSpeed: 260,
-            restitution: 1
-          },
-          combat: { maxHp: 123, attack: 10, damageCooldownMs: 400 },
-          abilities: []
+          presetId: "base-blue",
+          overrides: {
+            displayName: "Imported A",
+            combat: { maxHp: 123 }
+          }
         },
         {
-          id: "player-b",
-          displayName: "Imported B",
-          body: {
-            radius: 28,
-            mass: 1,
-            color: "#dc2626",
-            initialSpeed: 260,
-            restitution: 1
-          },
-          combat: { maxHp: 100, attack: 10, damageCooldownMs: 400 },
-          abilities: []
+          presetId: "base-red",
+          overrides: {
+            displayName: "Imported B"
+          }
         }
       ],
       rules: {

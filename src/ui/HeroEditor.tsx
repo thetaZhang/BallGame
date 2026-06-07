@@ -1,9 +1,11 @@
-import type { HeroConfig } from "../core/types"
+import { HERO_PRESET_OPTIONS } from "../core/heroPresets"
+import type { HeroPresetId, HeroSlotConfig, ResolvedHeroConfig } from "../core/types"
 
 type HeroEditorProps = {
   label: "Player A" | "Player B"
-  hero: HeroConfig
-  onChange(hero: HeroConfig): void
+  hero: HeroSlotConfig
+  resolvedHero: ResolvedHeroConfig
+  onChange(hero: HeroSlotConfig): void
 }
 
 function numberValue(value: string): number {
@@ -11,22 +13,54 @@ function numberValue(value: string): number {
   return Number.isFinite(parsed) ? parsed : 0
 }
 
-export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
+export function HeroEditor({ label, hero, resolvedHero, onChange }: HeroEditorProps) {
+  function updateDisplayName(displayName: string) {
+    onChange({ ...hero, overrides: { ...hero.overrides, displayName } })
+  }
+
+  function updateBodyOverride(key: "color" | "initialSpeed" | "radius" | "mass", value: string | number) {
+    onChange({
+      ...hero,
+      overrides: {
+        ...hero.overrides,
+        body: { ...hero.overrides?.body, [key]: value }
+      }
+    })
+  }
+
+  function updateMaxHp(maxHp: number) {
+    onChange({
+      ...hero,
+      overrides: {
+        ...hero.overrides,
+        combat: { ...hero.overrides?.combat, maxHp }
+      }
+    })
+  }
+
   return (
     <aside className="editor-panel" aria-label={`${label} editor`}>
       <h2>{label}</h2>
       <label>
         Hero Preset
-        <select aria-label={`${label} hero preset`} value="custom">
-          <option value="custom">Custom</option>
+        <select
+          aria-label={`${label} hero preset`}
+          value={hero.presetId}
+          onChange={(event) => onChange({ presetId: event.target.value as HeroPresetId })}
+        >
+          {HERO_PRESET_OPTIONS.map((option) => (
+            <option key={option.id} value={option.id}>
+              {option.displayName}
+            </option>
+          ))}
         </select>
       </label>
       <label>
         Name
         <input
           aria-label={`${label} name`}
-          value={hero.displayName}
-          onChange={(event) => onChange({ ...hero, displayName: event.target.value })}
+          value={resolvedHero.displayName}
+          onChange={(event) => updateDisplayName(event.target.value)}
         />
       </label>
       <label>
@@ -34,10 +68,8 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
         <input
           aria-label={`${label} color`}
           type="color"
-          value={hero.body.color}
-          onChange={(event) =>
-            onChange({ ...hero, body: { ...hero.body, color: event.target.value } })
-          }
+          value={resolvedHero.body.color}
+          onChange={(event) => updateBodyOverride("color", event.target.value)}
         />
       </label>
       <label>
@@ -46,28 +78,8 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           aria-label={`${label} max HP`}
           type="number"
           min={1}
-          value={hero.combat.maxHp}
-          onChange={(event) =>
-            onChange({
-              ...hero,
-              combat: { ...hero.combat, maxHp: numberValue(event.target.value) }
-            })
-          }
-        />
-      </label>
-      <label>
-        Attack
-        <input
-          aria-label={`${label} attack`}
-          type="number"
-          min={0}
-          value={hero.combat.attack}
-          onChange={(event) =>
-            onChange({
-              ...hero,
-              combat: { ...hero.combat, attack: numberValue(event.target.value) }
-            })
-          }
+          value={resolvedHero.combat.maxHp}
+          onChange={(event) => updateMaxHp(numberValue(event.target.value))}
         />
       </label>
       <label>
@@ -76,10 +88,8 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           aria-label={`${label} radius`}
           type="number"
           min={1}
-          value={hero.body.radius}
-          onChange={(event) =>
-            onChange({ ...hero, body: { ...hero.body, radius: numberValue(event.target.value) } })
-          }
+          value={resolvedHero.body.radius}
+          onChange={(event) => updateBodyOverride("radius", numberValue(event.target.value))}
         />
       </label>
       <label>
@@ -89,10 +99,8 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           type="number"
           min={0.1}
           step={0.1}
-          value={hero.body.mass}
-          onChange={(event) =>
-            onChange({ ...hero, body: { ...hero.body, mass: numberValue(event.target.value) } })
-          }
+          value={resolvedHero.body.mass}
+          onChange={(event) => updateBodyOverride("mass", numberValue(event.target.value))}
         />
       </label>
       <label>
@@ -101,48 +109,8 @@ export function HeroEditor({ label, hero, onChange }: HeroEditorProps) {
           aria-label={`${label} initial speed`}
           type="number"
           min={0}
-          value={hero.body.initialSpeed}
-          onChange={(event) =>
-            onChange({
-              ...hero,
-              body: { ...hero.body, initialSpeed: numberValue(event.target.value) }
-            })
-          }
-        />
-      </label>
-      <label>
-        Restitution
-        <input
-          aria-label={`${label} restitution`}
-          type="number"
-          min={0}
-          max={1.5}
-          step={0.1}
-          value={hero.body.restitution}
-          onChange={(event) =>
-            onChange({
-              ...hero,
-              body: { ...hero.body, restitution: numberValue(event.target.value) }
-            })
-          }
-        />
-      </label>
-      <label>
-        Damage cooldown
-        <input
-          aria-label={`${label} damage cooldown`}
-          type="number"
-          min={0}
-          value={hero.combat.damageCooldownMs}
-          onChange={(event) =>
-            onChange({
-              ...hero,
-              combat: {
-                ...hero.combat,
-                damageCooldownMs: numberValue(event.target.value)
-              }
-            })
-          }
+          value={resolvedHero.body.initialSpeed}
+          onChange={(event) => updateBodyOverride("initialSpeed", numberValue(event.target.value))}
         />
       </label>
     </aside>

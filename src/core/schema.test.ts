@@ -2,6 +2,49 @@ import { describe, expect, it } from "vitest"
 import { battleConfigSchema, createDefaultBattleConfig, parseBattleConfig } from "./schema"
 
 describe("battle config schema", () => {
+  it("accepts default hero preset slots", () => {
+    const config = createDefaultBattleConfig()
+
+    expect(config.heroes[0].presetId).toBe("base-blue")
+    expect(config.heroes[1].presetId).toBe("base-red")
+    expect(battleConfigSchema.parse(config)).toEqual(config)
+  })
+
+  it("rejects unknown hero preset ids", () => {
+    const config = createDefaultBattleConfig()
+    const invalidHero = config.heroes[0] as typeof config.heroes[0] & {
+      presetId: string
+    }
+    invalidHero.presetId = "missing-hero"
+
+    const result = parseBattleConfig(config)
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.errors).toContain(
+        'heroes.0.presetId: Invalid option: expected one of "base-blue" | "base-red" | "vampire" | "laser" | "wdc" | "poison-sting"'
+      )
+    }
+  })
+
+  it("rejects unsafe hero override keys", () => {
+    const config = createDefaultBattleConfig() as ReturnType<typeof createDefaultBattleConfig> & {
+      heroes: Array<
+        ReturnType<typeof createDefaultBattleConfig>["heroes"][number] & {
+          overrides?: { combat?: { attack?: number } }
+        }
+      >
+    }
+    config.heroes[0].overrides = { combat: { attack: 999 } }
+
+    const result = parseBattleConfig(config)
+
+    expect(result.success).toBe(false)
+    if (!result.success) {
+      expect(result.errors).toContain('heroes.0.overrides.combat: Unrecognized key: "attack"')
+    }
+  })
+
   it("accepts the default battle config", () => {
     const config = createDefaultBattleConfig()
 
@@ -9,31 +52,48 @@ describe("battle config schema", () => {
   })
 
   it("rejects invalid hero values with field paths", () => {
-    const config = createDefaultBattleConfig()
-    config.heroes[0].combat.maxHp = 0
-    config.heroes[1].body.radius = 5000
+    const config = createDefaultBattleConfig() as ReturnType<typeof createDefaultBattleConfig> & {
+      heroes: Array<
+        ReturnType<typeof createDefaultBattleConfig>["heroes"][number] & {
+          overrides?: {
+            body?: { radius?: number }
+            combat?: { maxHp?: number }
+          }
+        }
+      >
+    }
+    config.heroes[0].overrides = { combat: { maxHp: 0 } }
+    config.heroes[1].overrides = { body: { radius: 5000 } }
 
     const result = parseBattleConfig(config)
 
     expect(result.success).toBe(false)
     if (!result.success) {
-      expect(result.errors).toContain("heroes.0.combat.maxHp: Too small: expected number to be >0")
-      expect(result.errors).toContain("heroes.1.body.radius: Too big: expected number to be <=200")
+      expect(result.errors).toContain("heroes.0.overrides.combat.maxHp: Too small: expected number to be >0")
+      expect(result.errors).toContain("heroes.1.overrides.body.radius: Too big: expected number to be <=200")
     }
   })
 
   it("formats string validation errors without calling them number errors", () => {
-    const config = createDefaultBattleConfig()
-    config.heroes[0].id = ""
-    config.heroes[1].displayName = "A name that is deliberately longer than forty characters"
+    const config = createDefaultBattleConfig() as ReturnType<typeof createDefaultBattleConfig> & {
+      heroes: Array<
+        ReturnType<typeof createDefaultBattleConfig>["heroes"][number] & {
+          overrides?: { displayName?: string }
+        }
+      >
+    }
+    config.heroes[0].overrides = { displayName: "" }
+    config.heroes[1].overrides = {
+      displayName: "A name that is deliberately longer than forty characters"
+    }
 
     const result = parseBattleConfig(config)
 
     expect(result.success).toBe(false)
     if (!result.success) {
-      expect(result.errors).toContain("heroes.0.id: Too small: expected string to have >=1 characters")
+      expect(result.errors).toContain("heroes.0.overrides.displayName: Too small: expected string to have >=1 characters")
       expect(result.errors).toContain(
-        "heroes.1.displayName: Too big: expected string to have <=40 characters"
+        "heroes.1.overrides.displayName: Too big: expected string to have <=40 characters"
       )
     }
   })
@@ -47,11 +107,7 @@ describe("battle config schema", () => {
       ...createDefaultBattleConfig(),
       heroes: [
         ...createDefaultBattleConfig().heroes,
-        {
-          ...createDefaultBattleConfig().heroes[0],
-          id: "player-c",
-          displayName: "Player C"
-        }
+        { presetId: "vampire" }
       ]
     }
 
@@ -68,19 +124,27 @@ describe("battle config schema", () => {
     }
   })
 
-  it("rejects unknown ability types in version one", () => {
-    const config = createDefaultBattleConfig()
-    config.heroes[0].abilities = [
-      { type: "laserEmitter", enabled: true, params: { damage: 10 } }
-    ]
+  it("rejects legacy full hero configs", () => {
+    const config = {
+      ...createDefaultBattleConfig(),
+      heroes: [
+        {
+          id: "player-a",
+          displayName: "Legacy A",
+          body: { radius: 28, mass: 1, color: "#2563eb", initialSpeed: 260, restitution: 1 },
+          combat: { maxHp: 100, attack: 10, damageCooldownMs: 400 },
+          abilities: [{ type: "laserEmitter", enabled: true, params: { damage: 10 } }]
+        },
+        createDefaultBattleConfig().heroes[1]
+      ]
+    }
 
     const result = parseBattleConfig(config)
 
     expect(result.success).toBe(false)
     if (!result.success) {
-      expect(result.errors).toContain(
-        "heroes.0.abilities.0.type: Invalid option: expected one of \"baseCollision\""
-      )
+      expect(result.errors).toContain("heroes.0.presetId: Invalid option: expected one of \"base-blue\" | \"base-red\" | \"vampire\" | \"laser\" | \"wdc\" | \"poison-sting\"")
+      expect(result.errors).toContain('heroes.0: Unrecognized keys: "id", "displayName", "body", "combat", "abilities"')
     }
   })
 
@@ -91,17 +155,17 @@ describe("battle config schema", () => {
       extraTopLevel?: boolean
     }
     config.extraTopLevel = true
-    const typoBody = config.heroes[0].body as typeof config.heroes[0]["body"] & {
-      raduis?: number
+    const typoOverrides = config.heroes[0] as typeof config.heroes[0] & {
+      overrides?: { body?: { raduis?: number } }
     }
-    typoBody.raduis = 42
+    typoOverrides.overrides = { body: { raduis: 42 } }
 
     const result = parseBattleConfig(config)
 
     expect(result.success).toBe(false)
     if (!result.success) {
       expect(result.errors).toContain('<root>: Unrecognized key: "extraTopLevel"')
-      expect(result.errors).toContain('heroes.0.body: Unrecognized key: "raduis"')
+      expect(result.errors).toContain('heroes.0.overrides.body: Unrecognized key: "raduis"')
     }
   })
 })
