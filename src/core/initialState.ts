@@ -42,6 +42,7 @@ export function createInitialState(config: BattleConfig): BattleRuntimeState {
       createHeroState(config, 0, playerAAngle),
       createHeroState(config, 1, playerBAngle)
     ],
+    pendingDamageIntents: [],
     elapsedSeconds: 0,
     status: "ready",
     result: null,

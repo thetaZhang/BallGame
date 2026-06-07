@@ -95,6 +95,7 @@ export type HeroRuntimeState = {
 export type BattleRuntimeState = {
   config: BattleConfig
   heroes: [HeroRuntimeState, HeroRuntimeState]
+  pendingDamageIntents: DamageIntent[]
   elapsedSeconds: number
   status: MatchStatus
   result: MatchResult | null
@@ -103,18 +104,32 @@ export type BattleRuntimeState = {
 
 export type CollisionEvent = { type: "collision"; step: number; heroIds: [string, string] }
 
-export type DamageEvent = {
-  type: "damage"
+export type DamageIntent = {
+  sourceId: string
+  targetId: string
+  amount: number
+  origin?: {
+    position?: Vec2
+    worldObjectId?: string
+    abilityId?: string
+  }
+}
+
+export type DamageAppliedEvent = {
+  type: "damageApplied"
   step: number
   sourceId: string
   targetId: string
   amount: number
   targetHpAfter: number
+  origin?: DamageIntent["origin"]
 }
+
+export type DamageEvent = DamageAppliedEvent
 
 export type ResultEvent = { type: "result"; step: number; result: MatchResult }
 
-export type BattleEvent = CollisionEvent | DamageEvent | ResultEvent
+export type BattleEvent = CollisionEvent | DamageAppliedEvent | ResultEvent
 
 export type RenderDamageEvent = {
   heroId: string

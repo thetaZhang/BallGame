@@ -1,4 +1,5 @@
 import { resolveCircleCollision, resolveWallCollision } from "./collision"
+import { applyPendingDamageIntents, queueDamageIntent } from "./damage"
 import type {
   BattleRuntimeState,
   DamageEvent,
@@ -31,31 +32,27 @@ function canDamage(source: HeroRuntimeState, target: HeroRuntimeState): boolean 
 function dealDamage(
   state: BattleRuntimeState,
   source: HeroRuntimeState,
-  target: HeroRuntimeState,
-  step: number
-): DamageEvent | null {
+  target: HeroRuntimeState
+): void {
+  if (!source.config.baseCollisionDamage) {
+    return
+  }
+
   if (!canDamage(source, target)) {
-    return null
+    return
   }
 
   const amount = source.config.combat.attack
   if (amount <= 0) {
-    return null
+    return
   }
 
-  target.currentHp = Math.max(0, target.currentHp - amount)
   source.damageCooldowns[target.id] = source.config.combat.damageCooldownMs
-
-  const event: DamageEvent = {
-    type: "damage",
-    step,
+  queueDamageIntent(state, {
     sourceId: source.id,
     targetId: target.id,
-    amount,
-    targetHpAfter: target.currentHp
-  }
-  state.events.push(event)
-  return event
+    amount
+  })
 }
 
 function determineResult(state: BattleRuntimeState): MatchResult | null {
@@ -125,17 +122,18 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
       step,
       heroIds: [first.id, second.id]
     })
-    dealDamage(state, first, second, step)
-    dealDamage(state, second, first, step)
+    dealDamage(state, first, second)
+    dealDamage(state, second, first)
   }
 
+  applyPendingDamageIntents(state, step)
   completeIfNeeded(state, step)
 }
 
 export function createSnapshot(state: BattleRuntimeState): RenderSnapshot {
   const damageEvents: RenderDamageEvent[] = []
   const allDamageEvents = state.events.filter(
-    (e): e is DamageEvent => e.type === "damage"
+    (e): e is DamageEvent => e.type === "damageApplied"
   )
   if (allDamageEvents.length > 0) {
     const maxStep = Math.max(...allDamageEvents.map((e) => e.step))

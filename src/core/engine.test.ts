@@ -55,6 +55,36 @@ describe("battle engine", () => {
     expect(state.result).toEqual({ type: "draw", reason: "timeout" })
   })
 
+  it("does not deal base collision damage when both heroes disable it", () => {
+    const config = createDefaultBattleConfig()
+    config.heroes = [{ presetId: "vampire" }, { presetId: "laser" }]
+    const state = createInitialState(config)
+    state.heroes[0].config.combat.attack = 99
+    state.heroes[1].config.combat.attack = 99
+    state.heroes[0].position = { x: 100, y: 100 }
+    state.heroes[1].position = { x: 150, y: 100 }
+    state.heroes[0].velocity = { x: 0, y: 0 }
+    state.heroes[1].velocity = { x: 0, y: 0 }
+
+    stepBattle(state, 1 / 120, 1)
+
+    expect(state.heroes[0].currentHp).toBe(state.heroes[0].config.combat.maxHp)
+    expect(state.heroes[1].currentHp).toBe(state.heroes[1].config.combat.maxHp)
+  })
+
+  it("records applied damage events from damage intents", () => {
+    const config = createDefaultBattleConfig()
+    const state = createInitialState(config)
+    state.heroes[0].position = { x: 100, y: 100 }
+    state.heroes[1].position = { x: 150, y: 100 }
+    state.heroes[0].velocity = { x: 0, y: 0 }
+    state.heroes[1].velocity = { x: 0, y: 0 }
+
+    stepBattle(state, 1 / 120, 1)
+
+    expect(state.events.some((event) => event.type === "damageApplied")).toBe(true)
+  })
+
   it("creates a render snapshot", () => {
     const config = createDefaultBattleConfig()
     const state = createInitialState(config)
