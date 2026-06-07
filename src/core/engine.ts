@@ -2,10 +2,13 @@ import { resolveCircleCollision, resolveWallCollision } from "./collision"
 import { applyPendingDamageIntents, queueDamageIntent } from "./damage"
 import { tickStatuses } from "./statuses"
 import { dispatchHeroHook, dispatchAfterDamageApplied, dispatchAfterWallHit } from "./abilities"
+import { pointToSegmentDistance, segmentsIntersect } from "./geometry"
+import { tickWorldObjectCooldowns } from "./worldObjects"
 import type {
   BattleRuntimeState,
   DamageEvent,
   HeroRuntimeState,
+  LaserLineObject,
   MatchResult,
   RenderDamageEvent,
   RenderSnapshot
@@ -139,6 +142,45 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
       }
       state.events.push(wallHitEvent)
       dispatchAfterWallHit(ctx, hero, wallHitEvent)
+    }
+  }
+
+  // Laser line contact detection
+  for (const hero of state.heroes) {
+    for (const object of state.worldObjects) {
+      if (object.type !== "laserLine") continue
+      if (object.ownerId === hero.id) continue
+      const line = object as LaserLineObject
+      const cooldownKey = hero.id
+      if ((line.cooldowns[cooldownKey] ?? 0) > 0) continue
+
+      const laserAbility = state.heroes.find((h) => h.id === line.ownerId)?.config.abilities.find(
+        (a) => a.type === "laser" && a.enabled
+      )
+      if (!laserAbility) continue
+      const contactRadius = Number(laserAbility.params.contactRadius)
+      const cooldownMs = Number(laserAbility.params.cooldownMs)
+      const damage = Number(laserAbility.params.damage)
+
+      const crossed = segmentsIntersect(hero.previousPosition, hero.position, line.from, line.to)
+      const touching = pointToSegmentDistance(hero.position, line.from, line.to) <= hero.config.body.radius + contactRadius
+
+      if (crossed || touching) {
+        line.cooldowns[cooldownKey] = cooldownMs
+        queueDamageIntent(state, {
+          sourceId: line.ownerId,
+          targetId: hero.id,
+          amount: damage,
+          origin: { worldObjectId: line.id, abilityId: "laser" }
+        })
+      }
+    }
+  }
+
+  // Tick world object cooldowns
+  for (const object of state.worldObjects) {
+    if ("cooldowns" in object) {
+      tickWorldObjectCooldowns([object as { cooldowns: Record<string, number> }], dt)
     }
   }
 

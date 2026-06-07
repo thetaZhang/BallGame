@@ -62,7 +62,18 @@ export const HERO_PRESETS: Record<HeroPresetId, HeroPreset> = {
       displayName: "Laser",
       body: { radius: 26, mass: 1, color: "#0891b2", initialSpeed: 300, restitution: 1 },
       combat: { maxHp: 95, attack: 0, damageCooldownMs: 400 },
-      abilities: []
+      abilities: [
+        {
+          type: "laser",
+          enabled: true,
+          params: {
+            damage: 12,
+            cooldownMs: 300,
+            maxLines: 16,
+            contactRadius: 4
+          }
+        }
+      ]
     }
   },
   wdc: {
