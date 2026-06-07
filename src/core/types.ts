@@ -58,6 +58,17 @@ export type AbilityConfig = {
   params: Record<string, unknown>
 }
 
+export type StatusType = "invulnerable" | "draining" | "poisoned"
+
+export type StatusInstance = {
+  id: string
+  type: StatusType
+  sourceId: string
+  remainingMs: number
+  params: Record<string, unknown>
+  tickAccumulatorMs?: number
+}
+
 export type BattleContext = {
   state: BattleRuntimeState
   step: number
@@ -90,6 +101,8 @@ export type HeroRuntimeState = {
   velocity: Vec2
   currentHp: number
   damageCooldowns: Record<string, number>
+  statuses: StatusInstance[]
+  abilityState: Record<string, unknown>
 }
 
 export type BattleRuntimeState = {

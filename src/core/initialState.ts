@@ -26,7 +26,9 @@ function createHeroState(
     position: { x, y: centerY },
     velocity: fromAngle(angle, heroConfig.body.initialSpeed),
     currentHp: heroConfig.combat.maxHp,
-    damageCooldowns: {}
+    damageCooldowns: {},
+    statuses: [],
+    abilityState: {}
   }
 }
 

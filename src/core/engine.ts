@@ -1,5 +1,6 @@
 import { resolveCircleCollision, resolveWallCollision } from "./collision"
 import { applyPendingDamageIntents, queueDamageIntent } from "./damage"
+import { tickStatuses } from "./statuses"
 import type {
   BattleRuntimeState,
   DamageEvent,
@@ -127,6 +128,9 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
   }
 
   applyPendingDamageIntents(state, step)
+  for (const hero of state.heroes) {
+    tickStatuses(hero, dt)
+  }
   completeIfNeeded(state, step)
 }
 

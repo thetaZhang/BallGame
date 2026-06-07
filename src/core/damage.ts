@@ -1,4 +1,5 @@
 import type { BattleRuntimeState, DamageAppliedEvent, DamageIntent } from "./types"
+import { hasStatus } from "./statuses"
 
 export function queueDamageIntent(state: BattleRuntimeState, intent: DamageIntent): void {
   if (intent.amount <= 0) {
@@ -18,6 +19,10 @@ export function applyPendingDamageIntents(
   for (const intent of intents) {
     const target = state.heroes.find((hero) => hero.id === intent.targetId)
     if (!target || intent.amount <= 0) {
+      continue
+    }
+
+    if (hasStatus(target, "invulnerable")) {
       continue
     }
 
