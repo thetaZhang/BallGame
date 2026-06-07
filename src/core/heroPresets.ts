@@ -106,7 +106,22 @@ export const HERO_PRESETS: Record<HeroPresetId, HeroPreset> = {
       displayName: "Poison Sting",
       body: { radius: 27, mass: 1, color: "#16a34a", initialSpeed: 275, restitution: 1 },
       combat: { maxHp: 105, attack: 0, damageCooldownMs: 400 },
-      abilities: []
+      abilities: [
+        {
+          type: "poisonSting",
+          enabled: true,
+          params: {
+            maxStings: 30,
+            triggerRadius: 18,
+            immediateDamage: 8,
+            cooldownMs: 400,
+            poisonDurationMs: 2200,
+            poisonTickMs: 400,
+            poisonDamage: 3,
+            speedMultiplier: 0.65
+          }
+        }
+      ]
     }
   }
 }

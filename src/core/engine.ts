@@ -1,6 +1,6 @@
 import { resolveCircleCollision, resolveWallCollision } from "./collision"
 import { applyPendingDamageIntents, queueDamageIntent } from "./damage"
-import { tickStatuses } from "./statuses"
+import { applyStatus, tickStatuses } from "./statuses"
 import { dispatchHeroHook, dispatchAfterDamageApplied, dispatchAfterWallHit } from "./abilities"
 import { pointToSegmentDistance, segmentsIntersect } from "./geometry"
 import { tickDomainGrids, tickWorldObjectCooldowns } from "./worldObjects"
@@ -117,9 +117,23 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
   const ctx = { state, step }
   for (const hero of state.heroes) {
     tickCooldowns(hero, dt)
-    dispatchHeroHook(ctx, hero, "beforePhysics", dt)
-    hero.previousPosition = { ...hero.position }
-    moveHero(hero, dt)
+
+    // Apply poison slow
+    const poisoned = hero.statuses.find((s) => s.type === "poisoned" && s.remainingMs > 0)
+    if (poisoned) {
+      const multiplier = Number(poisoned.params.speedMultiplier ?? 1)
+      const slowVelocity = { x: hero.velocity.x * multiplier, y: hero.velocity.y * multiplier }
+      const original = { x: hero.velocity.x, y: hero.velocity.y }
+      hero.velocity = slowVelocity
+      dispatchHeroHook(ctx, hero, "beforePhysics", dt)
+      hero.previousPosition = { ...hero.position }
+      moveHero(hero, dt)
+      hero.velocity = original
+    } else {
+      dispatchHeroHook(ctx, hero, "beforePhysics", dt)
+      hero.previousPosition = { ...hero.position }
+      moveHero(hero, dt)
+    }
     const arena = state.config.arena
     const radius = hero.config.body.radius
     const hitLeft = hero.position.x - radius < 0
@@ -178,6 +192,45 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
     }
   }
 
+  // Poison sting contact detection
+  for (const hero of state.heroes) {
+    for (const object of state.worldObjects) {
+      if (object.type !== "poisonSting") continue
+      if (object.ownerId === hero.id) continue
+      const sting = object
+      const cooldownKey = hero.id
+      if ((sting.cooldowns[cooldownKey] ?? 0) > 0) continue
+
+      const distance = Math.hypot(hero.position.x - sting.position.x, hero.position.y - sting.position.y)
+      if (distance <= hero.config.body.radius + sting.triggerRadius) {
+        const owner = state.heroes.find((h) => h.id === sting.ownerId)
+        if (!owner) continue
+        const ability = owner.config.abilities.find((a) => a.type === "poisonSting" && a.enabled)
+        if (!ability) continue
+        const stCooldownMs = Number(ability.params.cooldownMs)
+        const immediateDamage = Number(ability.params.immediateDamage)
+        const poisonDurationMs = Number(ability.params.poisonDurationMs)
+
+        sting.cooldowns[cooldownKey] = stCooldownMs
+        queueDamageIntent(state, {
+          sourceId: sting.ownerId,
+          targetId: hero.id,
+          amount: immediateDamage,
+          origin: { worldObjectId: sting.id, abilityId: "poisonSting" }
+        })
+        // Apply poison status
+        applyStatus(hero, {
+          id: `${hero.id}:poisoned`,
+          type: "poisoned",
+          sourceId: sting.ownerId,
+          remainingMs: poisonDurationMs,
+          params: { speedMultiplier: Number(ability.params.speedMultiplier), tickMs: Number(ability.params.poisonTickMs), damage: Number(ability.params.poisonDamage) },
+          tickAccumulatorMs: 0
+        })
+      }
+    }
+  }
+
   // Tick world object cooldowns
   for (const object of state.worldObjects) {
     if ("cooldowns" in object) {
@@ -221,12 +274,29 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
   // Tick domain grid expiration
   tickDomainGrids(state, dt)
 
+  // Status ticks and poison damage
+  for (const hero of state.heroes) {
+    tickStatuses(hero, dt)
+    // Poison tick damage
+    for (const status of hero.statuses) {
+      if (status.type !== "poisoned") continue
+      status.tickAccumulatorMs = (status.tickAccumulatorMs ?? 0) + dt * 1000
+      const tickMs = Number(status.params.tickMs ?? 400)
+      while ((status.tickAccumulatorMs ?? 0) >= tickMs) {
+        status.tickAccumulatorMs = (status.tickAccumulatorMs ?? 0) - tickMs
+        queueDamageIntent(state, {
+          sourceId: status.sourceId,
+          targetId: hero.id,
+          amount: Number(status.params.damage ?? 3),
+          origin: { abilityId: "poisonSting" }
+        })
+      }
+    }
+  }
+
   const damageEvents = applyPendingDamageIntents(state, step)
   for (const damageEvent of damageEvents) {
     dispatchAfterDamageApplied(ctx, damageEvent)
-  }
-  for (const hero of state.heroes) {
-    tickStatuses(hero, dt)
   }
   completeIfNeeded(state, step)
 }
