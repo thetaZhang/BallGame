@@ -111,8 +111,30 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
 
   for (const hero of state.heroes) {
     tickCooldowns(hero, dt)
+    hero.previousPosition = { ...hero.position }
     moveHero(hero, dt)
-    resolveWallCollision(hero, state.config.arena)
+    const arena = state.config.arena
+    const radius = hero.config.body.radius
+    const hitLeft = hero.position.x - radius < 0
+    const hitRight = hero.position.x + radius > arena.width
+    const hitTop = hero.position.y - radius < 0
+    const hitBottom = hero.position.y + radius > arena.height
+    const hitWall = resolveWallCollision(hero, arena)
+    if (hitWall) {
+      let point = { ...hero.position }
+      let angle = 0
+      if (hitLeft) { point = { x: 0, y: hero.position.y }; angle = Math.PI }
+      else if (hitRight) { point = { x: arena.width, y: hero.position.y }; angle = 0 }
+      else if (hitTop) { point = { x: hero.position.x, y: 0 }; angle = Math.PI / 2 }
+      else if (hitBottom) { point = { x: hero.position.x, y: arena.height }; angle = -Math.PI / 2 }
+      state.events.push({
+        type: "wallHit",
+        step,
+        heroId: hero.id,
+        point,
+        angle
+      })
+    }
   }
 
   const [first, second] = state.heroes

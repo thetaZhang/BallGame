@@ -98,6 +98,7 @@ export type HeroRuntimeState = {
   id: string
   config: ResolvedHeroConfig
   position: Vec2
+  previousPosition: Vec2
   velocity: Vec2
   currentHp: number
   damageCooldowns: Record<string, number>
@@ -109,6 +110,8 @@ export type BattleRuntimeState = {
   config: BattleConfig
   heroes: [HeroRuntimeState, HeroRuntimeState]
   pendingDamageIntents: DamageIntent[]
+  worldObjects: WorldObject[]
+  nextObjectId: number
   elapsedSeconds: number
   status: MatchStatus
   result: MatchResult | null
@@ -142,7 +145,46 @@ export type DamageEvent = DamageAppliedEvent
 
 export type ResultEvent = { type: "result"; step: number; result: MatchResult }
 
-export type BattleEvent = CollisionEvent | DamageAppliedEvent | ResultEvent
+export type BattleEvent = CollisionEvent | DamageAppliedEvent | ResultEvent | WallHitBattleEvent
+
+export type LaserLineObject = {
+  id: string
+  type: "laserLine"
+  ownerId: string
+  from: Vec2
+  to: Vec2
+  cooldowns: Record<string, number>
+}
+
+export type PoisonStingObject = {
+  id: string
+  type: "poisonSting"
+  ownerId: string
+  position: Vec2
+  angle: number
+  triggerRadius: number
+  cooldowns: Record<string, number>
+}
+
+export type DomainGridObject = {
+  id: string
+  type: "domainGrid"
+  ownerId: string
+  remainingMs: number
+  cells: number[]
+}
+
+export type WorldObject = LaserLineObject | PoisonStingObject | DomainGridObject
+
+export type WallHitEvent = {
+  type: "wallHit"
+  step: number
+  heroId: string
+  point: Vec2
+  angle: number
+}
+
+export type WallHitBattleEvent = WallHitEvent
 
 export type RenderDamageEvent = {
   heroId: string

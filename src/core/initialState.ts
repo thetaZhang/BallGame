@@ -24,6 +24,7 @@ function createHeroState(
     id: heroConfig.id,
     config: heroConfig,
     position: { x, y: centerY },
+    previousPosition: { x, y: centerY },
     velocity: fromAngle(angle, heroConfig.body.initialSpeed),
     currentHp: heroConfig.combat.maxHp,
     damageCooldowns: {},
@@ -45,6 +46,8 @@ export function createInitialState(config: BattleConfig): BattleRuntimeState {
       createHeroState(config, 1, playerBAngle)
     ],
     pendingDamageIntents: [],
+    worldObjects: [],
+    nextObjectId: 1,
     elapsedSeconds: 0,
     status: "ready",
     result: null,
