@@ -1,6 +1,7 @@
 import { resolveCircleCollision, resolveWallCollision } from "./collision"
 import { applyPendingDamageIntents, queueDamageIntent } from "./damage"
 import { tickStatuses } from "./statuses"
+import { dispatchHeroHook, dispatchAfterDamageApplied, dispatchAfterWallHit } from "./abilities"
 import type {
   BattleRuntimeState,
   DamageEvent,
@@ -109,8 +110,10 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
   state.status = "running"
   state.elapsedSeconds += dt
 
+  const ctx = { state, step }
   for (const hero of state.heroes) {
     tickCooldowns(hero, dt)
+    dispatchHeroHook(ctx, hero, "beforePhysics", dt)
     hero.previousPosition = { ...hero.position }
     moveHero(hero, dt)
     const arena = state.config.arena
@@ -127,13 +130,15 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
       else if (hitRight) { point = { x: arena.width, y: hero.position.y }; angle = 0 }
       else if (hitTop) { point = { x: hero.position.x, y: 0 }; angle = Math.PI / 2 }
       else if (hitBottom) { point = { x: hero.position.x, y: arena.height }; angle = -Math.PI / 2 }
-      state.events.push({
-        type: "wallHit",
+      const wallHitEvent = {
+        type: "wallHit" as const,
         step,
         heroId: hero.id,
         point,
         angle
-      })
+      }
+      state.events.push(wallHitEvent)
+      dispatchAfterWallHit(ctx, hero, wallHitEvent)
     }
   }
 
@@ -149,7 +154,10 @@ export function stepBattle(state: BattleRuntimeState, dt: number, step: number):
     dealDamage(state, second, first)
   }
 
-  applyPendingDamageIntents(state, step)
+  const damageEvents = applyPendingDamageIntents(state, step)
+  for (const damageEvent of damageEvents) {
+    dispatchAfterDamageApplied(ctx, damageEvent)
+  }
   for (const hero of state.heroes) {
     tickStatuses(hero, dt)
   }

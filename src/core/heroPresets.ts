@@ -37,7 +37,21 @@ export const HERO_PRESETS: Record<HeroPresetId, HeroPreset> = {
       displayName: "Vampire",
       body: { radius: 28, mass: 1, color: "#7f1d1d", initialSpeed: 245, restitution: 1 },
       combat: { maxHp: 110, attack: 0, damageCooldownMs: 400 },
-      abilities: []
+      abilities: [
+        {
+          type: "vampire",
+          enabled: true,
+          params: {
+            attachRange: 90,
+            durationMs: 1600,
+            cooldownMs: 1800,
+            tickMs: 300,
+            damagePerTick: 6,
+            healPerAppliedDamage: 6,
+            steerStrength: 0.08
+          }
+        }
+      ]
     }
   },
   laser: {

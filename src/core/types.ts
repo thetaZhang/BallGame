@@ -53,7 +53,7 @@ export type ResolvedHeroConfig = HeroConfig & {
 }
 
 export type AbilityConfig = {
-  type: "baseCollision"
+  type: "baseCollision" | "vampire" | "laser" | "wdc" | "poisonSting"
   enabled: boolean
   params: Record<string, unknown>
 }
@@ -84,6 +84,8 @@ export type AbilityModule = {
   beforePhysics?(ctx: BattleContext, self: HeroRuntimeState, dt: number): void
   afterCollision?(ctx: BattleContext, self: HeroRuntimeState, collision: CollisionEvent): void
   afterDamage?(ctx: BattleContext, self: HeroRuntimeState, damage: DamageEvent): void
+  afterDamageApplied?(ctx: BattleContext, event: DamageAppliedEvent): void
+  afterWallHit?(ctx: BattleContext, self: HeroRuntimeState, event: WallHitEvent): void
   afterPhysics?(ctx: BattleContext, self: HeroRuntimeState, dt: number): void
   getRenderExtras?(ctx: BattleContext, self: HeroRuntimeState): RenderExtra[]
 }
